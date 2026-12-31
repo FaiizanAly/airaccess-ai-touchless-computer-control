@@ -1,14 +1,14 @@
 # AirAccess AI project status
 
-**Current version v0.3 · Phase 2 · Awaiting Manual Verification**
+**Current version v0.4 · Phase 3 · Awaiting Manual Verification**
 
 | Phase | Version | Module | Assigned tool | Status | Next phase |
 |---|---|---|---|---|---|
 | 0 | v0.1 | Initial Prototype | Completed prototype | Completed prototype | 1 |
 | 1 | v0.2 | AirMouse | Codex | Implemented, awaiting manual verification | 2 approved |
-| 2 | v0.3 | AirType | Codex | Implemented, awaiting manual verification | 3 after approval |
-| 3 | v0.4 | AirHead | Codex | Pending approval | 4 |
-| 4 | v0.5 | AirClick | Codex | Pending | 5 |
+| 2 | v0.3 | AirType | Codex | Implemented, awaiting manual verification | 3 approved |
+| 3 | v0.4 | AirHead | Codex | Implemented, awaiting manual verification | 4 after approval |
+| 4 | v0.5 | AirClick | Codex | Pending approval | 5 |
 | 5 | v0.6 | AirVoice | Codex | Pending | 6 |
 | 6 | v0.7 | AirGesture and Custom ML Training | Codex | Pending | 7 |
 | 7 | v0.8 | Accessibility and Integration | Codex | Pending | 8 |
@@ -96,4 +96,47 @@ Use the [launch instructions](README.md#-install-and-launch). Keep a physical ke
 - [ ] Change windows, close the target and hide the hand in separate trials. Check output stops, no automatic restart and no stuck modifiers. Check F9, P and Esc. Repeat with a disposable Word document or a local browser test field if available.
 - [ ] Switch between M and T during a drag. Confirm release, no simultaneous output and a single camera session. Record failures before marking either phase verified.
 
-**Next** — Phase 3 AirHead remains pending approval. No later modules or premium UI were started.
+**Phase 2 handoff** — Phase 3 was approved separately. External typing and Phase 1 Windows mouse actions remain pending supervised manual verification.
+
+## Phase 3 · v0.4 · 2026-12-31
+
+**Status** — AirHead implemented, awaiting manual verification. Python 3.12.10 and existing dependencies were reused. No previous AirAccess process was running.
+
+**Implemented** — H switches between hand and head Preview. N samples neutral with starting ranges. C collects forward, left, right, up and down. M explicitly activates the selected pointer. D outside head typing toggles optional dwell clicking and stops output. T uses the existing AirType keyboard with the selected source. S and F8 preserve external target checks. P, F9 and Esc remain available.
+
+**Decisions** — Use one camera and one active detector. Compare cheek and forehead-to-chin landmark depths to estimate yaw and pitch in the mirrored image. Map each calibrated direction absolutely with independent sensitivity, a neutral dead zone, smoothing and a five-pixel screen inset. This avoids drift at rest. Calibration takes medians of stable samples. Numerical settings last only for the current session. No face identity matching, stored frames or landmark recordings. Keep a physical pause option instead of treating everyday head motion as a command.
+
+**Automated checks** — 42 baseline tests passed. All 64 passed after implementation, including 22 new tests. Coverage includes mirrored and translated landmarks, angle signs, invalid samples, both calibration paths, interruption, sensitivity, dead zone, smoothing, edge limits, startup dwell suppression, cooldown, face continuity, multiple faces, reactivation, global controls, protected typing and detector cleanup. Mouse and keyboard events were mocked. Protobuf import deprecation warnings remain.
+
+**Live evidence** — Preview only, no Windows input. Counts include camera capture, tracking and rendering. They are not measures of control accuracy or end-to-end latency.
+
+| Check | Frames / time | One usable face | Result |
+|---|---|---|---|
+| Initial full routine | 592 / 20.03 s | 591 | Rejected an unsteady sample. Retry logic added. |
+| Revised full routine | 832 / 28.03 s | 812 | Lost tracking during the first step. Output remained off. |
+| Quick neutral and head Practice | 382 / 13.06 s | 349 | Quick calibration succeeded. Keys highlighted in 58 frames. No mouse calls. |
+
+**Open limitations** — A five-position live calibration has not yet succeeded. Direction, reach, deliberate selection accuracy, dwell comfort, real cursor output and real typing remain unverified. Camera interruptions can require restarting calibration. The continuity guard cannot identify users or detect every possible face substitution. Physical activation and emergency controls may require a helper. The browser focus and Windows privilege limitations from Phase 2 still apply.
+
+| Changed file | Purpose |
+|---|---|
+| airhead.py (new) | Estimates orientation, checks continuity and handles calibration, mapping and click timing. |
+| core.py | Adds settings and makes dwell tolerance adjustable. |
+| control.py | Separates hand and head input and reuses protected typing, mouse and stop controls. |
+| main.py | Switches detectors, displays head feedback and validates command-line settings. |
+| keyboard_view.py | Shows the selected source and head-specific typing instructions. |
+| test_airhead.py (new) | Tests head behavior with synthetic landmarks and mocked operating-system actions. |
+| README.md | Adds v0.4 controls, setup, limitations and architecture while keeping earlier changelogs. |
+| PROJECT_STATUS.md | Records Phase 3 results, previous pending checks and next approval. |
+
+### AirHead manual checklist
+
+- [ ] Launch in Preview. Use H and N with one face visible. Confirm the dot follows each gentle direction and rests at the center. Check no system output during setup.
+- [ ] Press C and complete all five comfortable positions. Try interruption and invalid ranges. Confirm safe cancellation and successful recalibration.
+- [ ] Open a blank Paint canvas under supervision. Use M to test real movement with dwell off. Check reach, jitter, comfort, opposite directions and screen limits.
+- [ ] Press D, check dwell status and reactivate with M. Confirm no click at rest on startup, one click after intentional movement and a new click only after leaving the target.
+- [ ] Test tracking loss, a second face, P, F9, Esc and window close separately. Check no unintended reactivation and verify the webcam can reopen.
+- [ ] Use T to practice repeated letters, Shift, Caps and editing. Check that no simultaneous mouse events occur. Switch with H and retest hand control.
+- [ ] Only with explicit supervised approval, use a disposable blank document for T, S, field focus and F8. Verify typing and check that switching targets stops output.
+
+**Next** — Phase 4 AirClick is pending approval. No blink, speech, custom training or premium interface work was started.

@@ -15,6 +15,10 @@ class Settings:
     keyboard_width: int = 900
     sound: bool = False
     flash: bool = True
+    head_x: float = 1.0
+    head_y: float = 1.0
+    dead_zone: float = 1.5
+    dwell_radius: float = 0.025
 
 
 def map_axis(value, area=0.70, sensitivity=1.0):
@@ -132,8 +136,8 @@ class Pointer:
                 self.scroll_y = y
                 return direction
 
-    def dwell_click(self, now):
-        if self.anchor is None or dist(self.position, self.anchor) > 0.025:
+    def dwell_click(self, now, radius=0.025):
+        if self.anchor is None or dist(self.position, self.anchor) > radius:
             self.anchor = self.position
             self.started = now
             self.dwell_done = False

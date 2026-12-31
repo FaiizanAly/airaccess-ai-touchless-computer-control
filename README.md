@@ -1,16 +1,22 @@
 # AirAccess AI
 
-**Point, click and type on Windows with one hand and a webcam.**
+**Use a webcam to point, click and type on Windows with hand or head movement.**
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Version](https://img.shields.io/badge/version-v0.3-185ABD)
+![Version](https://img.shields.io/badge/version-v0.4-185ABD)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
 ![Offline](https://img.shields.io/badge/processing-offline-087F5B)
 ![Status](https://img.shields.io/badge/status-awaiting%20hardware%20tests-B45309)
 
-Using a physical mouse can be difficult for people with limited grip or fine motor control. AirAccess AI turns small movements in a webcam view into pointer movement. People who find pinching difficult can try holding still to click.
+Using a physical mouse can be difficult for people with limited grip or fine motor control. AirAccess AI uses a webcam to follow a fingertip or a gentle turn of the head. People who find pinching difficult can try holding still to click.
 
-AirAccess AI is an experimental assistive input option for people who can comfortably move one hand in view of a camera. It has not been clinically validated. **Windows typing, mouse actions and gesture comfort still need live testing.** Keep a keyboard and a conventional pointing device within reach.
+AirAccess AI is an experimental assistive input option for people who can comfortably move one hand or their head in view of a camera. It has not been clinically validated. **Windows typing, mouse actions and gesture comfort still need live testing.** Keep a keyboard and a conventional pointing device within reach.
+
+## ✨ What's New in v0.4
+
+**AirHead** lets you steer a pointer and use the AirType keyboard with head movements. Choose quick neutral calibration or set your own comfortable limits in four directions. You can enable dwell clicking separately from movement. A missing, uncertain or second detected face stops active output.
+
+Live checks confirmed facial landmarks, quick calibration and head-based key highlighting. The five-position routine passed simulated tests but has not completed a live trial. **Real Windows cursor actions and external typing with either input method still need supervised verification.** You may need a keyboard or a helper to activate, pause or stop control.
 
 ## ✨ What's New in v0.3
 
@@ -53,9 +59,34 @@ If the launcher misses an existing per-user Python 3.12 installation, use this f
 .\.venv\Scripts\python.exe main.py
 ```
 
+## 🧭 AirHead
+
+Start with one face in view, even lighting and a comfortable posture. Keep the whole face visible. Use a keyboard or ask a helper to handle the shortcuts. The app always starts in hand Preview.
+
+### Calibrate in Preview
+
+1. Focus AirAccess and press **H**. Confirm **AirHead** and **OFF**. The green dots show the tracked face.
+2. Look toward the screen in a relaxed position. Choose **N** for quick setup or **C** for the full routine. Both stop output and clear the old calibration.
+3. **N** samples only your neutral position. **C** guides you through forward, left, right, up and down. Follow each prompt with a small comfortable turn or nod. There are two seconds to settle before each 12-sample hold. No need to strain or move as far as possible.
+4. Wait for **Calibrated**. The cross marks screen center. Check the dot moves in the same direction as your head and rests near the cross when you return to neutral. If tracking drops or the range is rejected, try N or restart with C. **P** cancels calibration.
+
+Calibration stays in memory for this session. Recalibrate if you move the camera or change seats. Closing the app clears the settings. No face images or landmark recordings are saved.
+
+| Goal | With AirHead selected |
+|---|---|
+| Move the Windows pointer | After calibration, face forward briefly and tap **M**. Check **MOUSE ON**. Turn left or right and nod slightly up or down. |
+| Left click | Outside typing, **D** switches dwell on or off and returns to Preview. Wait briefly and press **M** again. Move away from the starting point, then hold steady as the green ring fills. |
+| Click again | Move away from the last click and settle over a target. A 0.6-second cooldown follows each click. |
+| Practice typing | Press **T**. Move from your starting position onto a key and let its bar fill. Head typing always uses dwell. Visit another key before repeating a letter. |
+| Type in a selected app | In Practice press **S**, focus the disposable text field, keep your face visible and tap **F8**. Check **SYSTEM ON** and the target title. Move onto the intended key. No mouse clicks are sent during typing. |
+| Pause or exit | Hold **P** or **F9** to pause active output. Hold **Esc** to exit. A helper can operate these keys while you use the pointer. |
+| Return to hand tracking | **H** switches input sources, stops active output and returns to Preview. Press **T** for hand typing or open your hand and press **M** for AirMouse. |
+
+If tracking is lost, another face is detected, or the tracked position changes abruptly, output stops. Returning to view does not resume Windows input. Check the preview and use **M** again for cursor control or repeat **T → S → focus field → F8** for system typing. Physical pause and exit keys remain important. No head gesture is reserved for emergency stop.
+
 ## ⌨️ AirType
 
-### Practice first
+### Practice first with hand tracking
 
 1. Focus AirAccess and press **T**. The Practice field stays in memory while the app is open. It never sends keys to Windows. **Clear** erases only this field.
 2. Keep your fingers apart and guide the highlighted key with your index fingertip. Move down from the header into the keyboard. Use either hand.
@@ -72,7 +103,7 @@ If the launcher misses an existing per-user Python 3.12 installation, use this f
 | Backspace, Delete | Remove the character before or after the caret. Hold either key or an arrow to repeat after a delay. |
 | Clear | Erase practice text. Hidden during system typing. |
 
-### Type in a Windows app
+### Type in a Windows app with hand tracking
 
 Use an empty, disposable Notepad document for the first test. Keep the keyboard beside your document so you can see the result.
 
@@ -84,6 +115,8 @@ Use an empty, disposable Notepad document for the first test. Keep the keyboard 
 **Focus safety.** A detected target change, lost hand, stalled tracking or rejected input stops system typing. The app does not switch focus back. Do not use passwords or sensitive fields. Avoid system prompts and elevated apps. Some programs ignore simulated input. The green border confirms the action was processed, not that the app inserted text. Browser fields or tabs can share one Windows control, and focus can change between the final check and delivery. Pause before moving between fields or tabs. Physical shortcuts including F8, F9, P and Esc may also reach the focused app. Use F9 to avoid typing a literal P.
 
 ## 🖐 First session
+
+These AirMouse controls apply in hand mode. Press **H** if the preview shows AirHead.
 
 Open a blank Paint canvas. Keep the preview focused and show one open hand in even light. Move your index finger within the outlined rectangle. Check that the dot follows and **Mouse off** is visible. Practice gestures here before pressing **M**. Wait for **Move**, press **M** once, then keep the hand open until tracking resumes. Check for **MOUSE ON** before expecting Windows movement.
 
@@ -118,6 +151,10 @@ Open fully between gestures for at least 0.12 seconds. Touch only one fingertip 
 |---|---|---|
 | --area | 0.70 | Fraction of the image used, from 0.2 to 1. Smaller requires less reach. |
 | --sensitivity | 1 | Higher covers more screen per movement. Range from the area value to 3. |
+| --head-x | 1.0 | Horizontal head sensitivity from 0.25 to 3. Higher needs less movement. |
+| --head-y | 1.0 | Vertical head sensitivity from 0.25 to 3. |
+| --dead-zone | 1.5 | Ignore small movements around neutral, from 0 to 8 estimated degrees. |
+| --dwell-radius | 0.025 | Head click tolerance from 0.005 to 0.08 in normalized screen coordinates. Larger tolerates more motion. |
 | --smoothing | 0.35 | From 0.05 to 1. Lower filters more motion and adds lag. |
 | --dwell-seconds | 1.2 | From 0.5 to 10 seconds. |
 | --keyboard-width | 900 | Keyboard width in pixels, from 720 to 1600. Choose a size that fits your screen. |
@@ -131,13 +168,19 @@ For example, try a larger keyboard with a longer dwell interval. Press D to enab
 .\.venv\Scripts\python.exe main.py --keyboard-width 1050 --key-gap 0.006 --dwell-seconds 1.6 --sound
 ```
 
+To use less head movement and allow more time to select, try the following settings. Use N or C after launch. The area and general sensitivity options apply to hands. Smoothing and dwell time apply to both sources.
+
+```powershell
+.\.venv\Scripts\python.exe main.py --head-x 1.2 --head-y 1.3 --dead-zone 1.5 --dwell-radius 0.03 --dwell-seconds 1.6
+```
+
 ## Known limitations
 
-One hand, the default camera and the primary screen only. The outer five screen pixels are reserved for safety. Poor lighting, overlapping fingers, a small or sideways palm, and slow frames can interrupt tracking. Ring and little finger pinches may be difficult for some users. Dwell may select an unintended target if you rest over it. Global P and Esc are polled while held and can also reach the focused app. Full application performance and gesture accuracy remain unmeasured.
+A single hand or a single face, the default camera and the primary screen only. The outer five screen pixels are reserved for safety. Poor lighting, overlapping fingers, a small or sideways palm, and slow frames can interrupt tracking. Ring and little finger pinches may be difficult for some users. Dwell may select an unintended target if you rest over it. Global P and Esc are polled while held and can also reach the focused app. Head angles are approximate. Occlusion, lighting, rapid turns or a second person can interrupt tracking. The app cannot identify people or guarantee detection of every face change. Gesture accuracy, comfort and end-to-end input latency remain unmeasured.
 
 ## Roadmap
 
-The [phase tracker](PROJECT_STATUS.md) records test evidence and pending checks. AirMouse and AirType await manual verification. AirHead is next, pending approval. Later plans include AirClick, AirVoice and custom gestures. Accessibility, integration and performance testing precede the Liquid Glass interface and Windows release.
+The [phase tracker](PROJECT_STATUS.md) records test evidence and pending checks. AirMouse, AirType and AirHead await manual verification. AirClick is next, pending approval. AirVoice and custom gestures are planned later. Accessibility, integration and performance testing precede the Liquid Glass interface and Windows release.
 
 **Author** · [Faizan Ali](https://github.com/FaiizanAly) · MCA major project  
 *An AI-Powered Assistive Computer Control System for People with Motor Disabilities*
@@ -151,9 +194,11 @@ Use the installation steps above with Python 3.12. The flat project layout keeps
 
 | File | Purpose |
 |---|---|
-| main.py | OpenCV camera and preview, MediaPipe Hands, command-line settings and resource cleanup |
+| main.py | OpenCV camera and preview, MediaPipe Hands or Face Mesh, command-line settings and resource cleanup |
 | core.py | Settings, landmark measurements, pointer filtering, gesture timing and typing hold detection |
 | control.py | Mode changes, primary-screen mapping, PyAutoGUI output and Windows safety polling |
+| airhead.py | Face checks, estimated angles, calibration, pointer mapping and head dwell |
+| test_airhead.py | Simulated poses, calibration, mode changes, typing, safety and cleanup |
 | airtype.py | Normalized key rectangles, hit testing, editing, modifiers, dwell and repeat rules |
 | keyboard_view.py | OpenCV keyboard layout, live thumbnail and feedback |
 | windows_input.py | Windows focus checks, overlay positioning and paired keyboard input |
@@ -168,6 +213,14 @@ Use the installation steps above with Python 3.12. The flat project layout keeps
 The camera image is mirrored once before detection. Divide each thumb-to-tip pixel distance by the width between the index and little finger knuckles. Reject palms narrower than 20 pixels. Pinches start at 0.30 palm widths or less and release at 0.48 or more. The gap between thresholds prevents small vibrations from toggling a pinch. A short pinch clicks on release. Holding the index pinch starts a drag. Scrolling steps once per detected vertical change of at least 4% of frame height.
 
 Subtract the image centre, multiply by sensitivity divided by area, add the centre back and clamp to 0–1. Ignore changes within 0.003 and move 35% of the remaining distance per frame by default. Dwell times a stay within 0.025 of the anchor in normalized coordinates. Timing uses a monotonic clock. A separate Windows key check can pause output during a blocked camera read.
+
+### AirHead architecture
+
+The camera is mirrored once. Switching sources closes the inactive detector and leaves the camera open. Face Mesh requests up to two faces and accepts exactly one. The estimator compares relative depth across the cheeks and from forehead to chin, correcting for frame aspect ratio. Taking the angle of each depth difference over its image span reduces sensitivity to ordinary translation. Position and size changes are checked between frames without identifying the user.
+
+Calibration uses medians of 12 samples per pose. It retries unstable samples and rejects reversed or too-small ranges. Quick setup uses estimated spans of 12 degrees horizontally and 10 vertically on either side of neutral. Full setup uses separate limits in each direction. Absolute mapping places neutral at screen center, removes the dead zone, scales by the available range and clamps the result. This avoids accumulating motion while resting. The existing pointer filter and screen inset apply.
+
+Cursor dwell starts only after movement away from the activation point and resets outside its radius. After a click, the user must move again. AirType uses its existing per-key dwell timer instead. Calibration and practice never send system input.
 
 ### AirType architecture
 

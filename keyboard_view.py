@@ -5,7 +5,7 @@ import numpy as np
 from airtype import keys
 
 
-def draw_keyboard(camera, board, mode, pointer, target, now):
+def draw_keyboard(camera, board, mode, pointer, target, now, head=False):
     width = board.settings.keyboard_width
     height = round(width * 0.58)
     panel = np.full((height, width, 3), (32, 25, 21), dtype=np.uint8)
@@ -23,13 +23,15 @@ def draw_keyboard(camera, board, mode, pointer, target, now):
         line = before + '|' + board.text[board.cursor:board.cursor + 15]
         line = line.replace('\n', ' / ').replace('\t', '  ')
     elif mode == 'Select target':
-        line = 'Focus a text field, show an open hand, then tap F8'
+        line = 'Focus a text field, face forward, tap F8' if head else (
+            'Focus a text field, show an open hand, then tap F8')
     else:
         line = 'SYSTEM ON  |  ' + target
-    write('AirType  /  ' + mode + '    ' + pointer.gesture, .02, .048, .61, accent)
+    source = 'AirType Head' if head else 'AirType Hand'
+    write(source + ' / ' + mode + '    ' + pointer.gesture, .02, .048, .61, accent)
     write(line[:52], .02, .108, .59)
     modifiers = ('Shift ON   ' if board.shift else '') + ('Caps ON   ' if board.caps else '')
-    method = f'Dwell {board.settings.dwell_seconds:g}s' if pointer.dwell else 'Pinch'
+    method = f'Dwell {board.settings.dwell_seconds:g}s' if head or pointer.dwell else 'Pinch'
     write(modifiers + method + '    P/F9 Pause    Esc Quit', .02, .164)
     for key, left, top, right, bottom in keys(board.settings.key_gap):
         x, y = int(left * width), int(top * height)
@@ -53,6 +55,8 @@ def draw_keyboard(camera, board, mode, pointer, target, now):
     if now < board.flash_until:
         cv2.rectangle(panel, (1, 1), (width-2, height-2), (90, 250, 100), 5)
     hint = 'S Choose target   D Dwell   M Mouse' if mode == 'Practice' else 'F9 Pause'
+    if head:
+        hint = 'H Hand   S Choose target   P Pause' if mode == 'Practice' else 'F9 Pause'
     write(hint + '     T Practice     Esc Quit', .02, .988, .48)
     return panel
 
