@@ -1,16 +1,22 @@
 # AirAccess AI
 
-**Control your Windows pointer with one hand and a webcam.**
+**Point, click and type on Windows with one hand and a webcam.**
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Version](https://img.shields.io/badge/version-v0.2-185ABD)
+![Version](https://img.shields.io/badge/version-v0.3-185ABD)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
 ![Offline](https://img.shields.io/badge/processing-offline-087F5B)
 ![Status](https://img.shields.io/badge/status-awaiting%20hardware%20tests-B45309)
 
 Using a physical mouse can be difficult for people with limited grip or fine motor control. AirAccess AI turns small movements in a webcam view into pointer movement. People who find pinching difficult can try holding still to click.
 
-AirMouse is an experimental assistive input option for people who can comfortably move one hand in view of a camera. It has not been clinically validated. **Windows mouse actions and gesture comfort still need live testing.** Keep a keyboard and a conventional pointing device within reach.
+AirAccess AI is an experimental assistive input option for people who can comfortably move one hand in view of a camera. It has not been clinically validated. **Windows typing, mouse actions and gesture comfort still need live testing.** Keep a keyboard and a conventional pointing device within reach.
+
+## ✨ What's New in v0.3
+
+**AirType** adds a five-row keyboard for practicing locally and typing into a Windows app you choose. Aim with your index finger and select with a pinch or dwell. A yellow key shows your selection. A green border acknowledges a key action. You can adjust the size, spacing and feedback.
+
+Live webcam tracking, key highlighting and keeping the keyboard on top have been checked on Windows. Automated tests simulate keyboard events. **Delivery into real applications is still awaiting supervised verification.**
 
 ## What's new in v0.2
 
@@ -47,6 +53,36 @@ If the launcher misses an existing per-user Python 3.12 installation, use this f
 .\.venv\Scripts\python.exe main.py
 ```
 
+## ⌨️ AirType
+
+### Practice first
+
+1. Focus AirAccess and press **T**. The Practice field stays in memory while the app is open. It never sends keys to Windows. **Clear** erases only this field.
+2. Keep your fingers apart and guide the highlighted key with your index fingertip. Move down from the header into the keyboard. Use either hand.
+3. Pinch thumb and index for at least 0.09 seconds and release. Open fully for at least 0.12 seconds before your next pinch. A long pinch selects once, with repeats only for the editing keys below.
+4. For hands-free selection without pinching, press **D** in Practice. Hold still over a key until the bar fills. Visit a different key to rearm. D toggles back to pinch.
+
+| Keys | Action |
+|---|---|
+| A–Z, 0–9 | Type lowercase letters and numbers by default. |
+| Shift, Caps | Shift changes the next key. Caps toggles letter case. Together they give lowercase letters. Active modifiers are highlighted. |
+| Punctuation and symbols | Use the visible punctuation keys or Shift for symbols such as ! @ # $ % & * ( ) ? and braces. Labels change with Shift. |
+| Space, Enter, Tab | Insert a space, line break or tab in Practice. In apps, Enter can submit and Tab can move focus. |
+| Left, Right | Move the caret. |
+| Backspace, Delete | Remove the character before or after the caret. Hold either key or an arrow to repeat after a delay. |
+| Clear | Erase practice text. Hidden during system typing. |
+
+### Type in a Windows app
+
+Use an empty, disposable Notepad document for the first test. Keep the keyboard beside your document so you can see the result.
+
+1. In AirAccess press **T** and choose pinch or dwell with **D**. Press **S** to enter **Select target**. No keys are sent yet.
+2. Click the intended text field in Notepad. Leave that app focused. Keep an open hand in view and tap **F8** deliberately. If the laptop uses media keys, try **Fn + F8**.
+3. Check **SYSTEM ON** and the target title. Keep your finger over the header until ready, especially with dwell. Point and select without clicking the AirAccess window. The app does not keep a copy of system text.
+4. Hold **F9** or **P** to pause, or hold **Esc** to exit. Refocus AirAccess and press **T** for Practice or **M** with an open hand for AirMouse. To resume system typing, repeat **T → S → focus field → F8**.
+
+**Focus safety.** A detected target change, lost hand, stalled tracking or rejected input stops system typing. The app does not switch focus back. Do not use passwords or sensitive fields. Avoid system prompts and elevated apps. Some programs ignore simulated input. The green border confirms the action was processed, not that the app inserted text. Browser fields or tabs can share one Windows control, and focus can change between the final check and delivery. Pause before moving between fields or tabs. Physical shortcuts including F8, F9, P and Esc may also reach the focused app. Use F9 to avoid typing a literal P.
+
 ## 🖐 First session
 
 Open a blank Paint canvas. Keep the preview focused and show one open hand in even light. Move your index finger within the outlined rectangle. Check that the dot follows and **Mouse off** is visible. Practice gestures here before pressing **M**. Wait for **Move**, press **M** once, then keep the hand open until tracking resumes. Check for **MOUSE ON** before expecting Windows movement.
@@ -64,13 +100,13 @@ Open a blank Paint canvas. Keep the preview focused and show one open hand in ev
 | Activate or resume | Focus the preview, open your hand and tap **M**. |
 | Pause | Hold **P** until mouse output stops, even in another app. |
 | Emergency stop | Hold **Esc** even outside the preview. Closing the preview also exits. |
-| Practice typing | Press **T** and select letters by left pinch or dwell. **P** leaves practice. |
+| Practice typing | Press **T** to leave mouse mode and open AirType Practice. **P** leaves practice. |
 
 Open fully between gestures for at least 0.12 seconds. Touch only one fingertip at a time. Dwell replaces pinch actions. Switching with D while active turns mouse output off. Press M again only when ready for automatic clicks.
 
 ## Safety and adjustments
 
-- Hiding your hand, missing a detection or going over 0.4 seconds without a tracking update pauses active control. Show an open hand and tap M again. Camera read failure ends the session.
+- Hiding your hand, missing a detection or going over 0.4 seconds without a tracking update pauses active control. For AirMouse, show an open hand and tap M again. For AirType, repeat the target selection steps. Camera read failure ends the session.
 - The PyAutoGUI corner fail-safe stays enabled. Move a physical pointer to a primary-screen corner to trigger it on the next mouse operation. Hold Esc if needed. A stalled camera driver may delay window closure.
 - Try a smaller movement area or longer dwell time with the following optional launch settings. D still turns dwell on.
 
@@ -84,6 +120,16 @@ Open fully between gestures for at least 0.12 seconds. Touch only one fingertip 
 | --sensitivity | 1 | Higher covers more screen per movement. Range from the area value to 3. |
 | --smoothing | 0.35 | From 0.05 to 1. Lower filters more motion and adds lag. |
 | --dwell-seconds | 1.2 | From 0.5 to 10 seconds. |
+| --keyboard-width | 900 | Keyboard width in pixels, from 720 to 1600. Choose a size that fits your screen. |
+| --key-gap | 0.008 | Fractional gap from 0 to 0.025. Smaller gaps give larger targets. |
+| --sound | Off | Add this flag for a Windows feedback sound. |
+| --no-flash | Flash enabled | Add this flag to disable the green confirmation border. |
+
+For example, try a larger keyboard with a longer dwell interval. Press D to enable dwell.
+
+```powershell
+.\.venv\Scripts\python.exe main.py --keyboard-width 1050 --key-gap 0.006 --dwell-seconds 1.6 --sound
+```
 
 ## Known limitations
 
@@ -91,7 +137,7 @@ One hand, the default camera and the primary screen only. The outer five screen 
 
 ## Roadmap
 
-The [phase tracker](PROJECT_STATUS.md) records test evidence and pending checks. After AirMouse verification, planned modules include AirType, AirHead, AirClick, AirVoice and custom gestures. Accessibility, integration and performance testing precede the Liquid Glass interface and Windows release.
+The [phase tracker](PROJECT_STATUS.md) records test evidence and pending checks. AirMouse and AirType await manual verification. AirHead is next, pending approval. Later plans include AirClick, AirVoice and custom gestures. Accessibility, integration and performance testing precede the Liquid Glass interface and Windows release.
 
 **Author** · [Faizan Ali](https://github.com/FaiizanAly) · MCA major project  
 *An AI-Powered Assistive Computer Control System for People with Motor Disabilities*
@@ -106,8 +152,12 @@ Use the installation steps above with Python 3.12. The flat project layout keeps
 | File | Purpose |
 |---|---|
 | main.py | OpenCV camera and preview, MediaPipe Hands, command-line settings and resource cleanup |
-| core.py | Settings, landmark measurements, pointer filtering, gesture timing and original practice keys |
+| core.py | Settings, landmark measurements, pointer filtering, gesture timing and typing hold detection |
 | control.py | Mode changes, primary-screen mapping, PyAutoGUI output and Windows safety polling |
+| airtype.py | Normalized key rectangles, hit testing, editing, modifiers, dwell and repeat rules |
+| keyboard_view.py | OpenCV keyboard layout, live thumbnail and feedback |
+| windows_input.py | Windows focus checks, overlay positioning and paired keyboard input |
+| test_airtype.py | Layout, practice, transitions, focus guards and mocked Windows events |
 | test_core.py | Synthetic hand input, mocked OS actions and camera loop tests |
 | requirements.txt | Pinned MediaPipe, NumPy, OpenCV contrib and PyAutoGUI versions |
 | AGENTS.md, ANTIGRAVITY.md | Coding, testing and future interface guidelines |
@@ -118,6 +168,12 @@ Use the installation steps above with Python 3.12. The flat project layout keeps
 The camera image is mirrored once before detection. Divide each thumb-to-tip pixel distance by the width between the index and little finger knuckles. Reject palms narrower than 20 pixels. Pinches start at 0.30 palm widths or less and release at 0.48 or more. The gap between thresholds prevents small vibrations from toggling a pinch. A short pinch clicks on release. Holding the index pinch starts a drag. Scrolling steps once per detected vertical change of at least 4% of frame height.
 
 Subtract the image centre, multiply by sensitivity divided by area, add the centre back and clamp to 0–1. Ignore changes within 0.003 and move 35% of the remaining distance per frame by default. Dwell times a stay within 0.025 of the anchor in normalized coordinates. Timing uses a monotonic clock. A separate Windows key check can pause output during a blocked camera read.
+
+### AirType architecture
+
+The same camera and pointer supply normalized coordinates to Keyboard.select. The keyboard owns dwell timing per key. Holding the index pinch freezes the key and selects at 0.45 seconds. Editing repeats begin after another 0.45 seconds and are spaced by at least 0.18 seconds. The renderer uses the same rectangles as hit testing. Future pointing sources can supply coordinates and tap or hold actions directly.
+
+[SetWindowPos](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowpos) pins the existing preview with SWP_NOACTIVATE. The user chooses the foreground app. The safety thread polls [GetGUIThreadInfo](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getguithreadinfo). The process, foreground window and focused control must still match immediately before [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput). Each call pairs key down and up. Printable characters use Unicode and editing commands use virtual keys. Shift and Caps are local state. Windows input privilege limits apply.
 
 ### Testing and contributing
 

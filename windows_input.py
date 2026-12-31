@@ -41,7 +41,7 @@ def pin_preview(title, pinned):
     hwnd = user.FindWindowW(None, title)
     if hwnd and process_id(hwnd) == os.getpid():
         # SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
-        return user.SetWindowPos(win.HWND(hwnd), -1 if pinned else -2, 0, 0, 0, 0, 0x13)
+        return user.SetWindowPos(win.HWND(hwnd), win.HWND(-1 if pinned else -2), 0, 0, 0, 0, 0x13)
     return False
 
 
@@ -79,3 +79,4 @@ def send_key(target, value):
     if sent == 1:
         user.SendInput(1, ct.byref(events[1]), ct.sizeof(Input))
     return sent == 2
+

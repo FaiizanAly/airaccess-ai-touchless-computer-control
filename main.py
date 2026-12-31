@@ -71,6 +71,7 @@ def draw(frame, landmarks, mode, pointer, board, target, fps, now):
         cv2.circle(frame, (int(x * width), int(y * height)), 15 if clicked else 9, color, -1)
     return frame
 
+
 def run(settings):
     mouse.PAUSE = 0
     controller = Controller(mouse, settings)
@@ -124,7 +125,7 @@ def run(settings):
                 with controller.lock:
                     controller.key(key)
     except mouse.FailSafeException:
-        print('Corner fail-safe triggered. Mouse control stopped.')
+        print('Corner fail-safe triggered. All input stopped.')
     except (cv2.error, RuntimeError) as error:
         raise SystemExit(f'Tracking stopped. {error}') from error
     finally:

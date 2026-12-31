@@ -1,13 +1,13 @@
 # AirAccess AI project status
 
-**Current version v0.2 · Phase 1 · Awaiting Manual Verification**
+**Current version v0.3 · Phase 2 · Awaiting Manual Verification**
 
 | Phase | Version | Module | Assigned tool | Status | Next phase |
 |---|---|---|---|---|---|
 | 0 | v0.1 | Initial Prototype | Completed prototype | Completed prototype | 1 |
-| 1 | v0.2 | AirMouse | Codex | Awaiting Manual Verification | 2 after approval |
-| 2 | v0.3 | AirType | Codex | Pending | 3 |
-| 3 | v0.4 | AirHead | Codex | Pending | 4 |
+| 1 | v0.2 | AirMouse | Codex | Implemented, awaiting manual verification | 2 approved |
+| 2 | v0.3 | AirType | Codex | Implemented, awaiting manual verification | 3 after approval |
+| 3 | v0.4 | AirHead | Codex | Pending approval | 4 |
 | 4 | v0.5 | AirClick | Codex | Pending | 5 |
 | 5 | v0.6 | AirVoice | Codex | Pending | 6 |
 | 6 | v0.7 | AirGesture and Custom ML Training | Codex | Pending | 7 |
@@ -59,5 +59,41 @@ Use the [launch instructions](README.md#-install-and-launch). Keep a physical ke
 - [ ] During separate drags, hide the hand and hold P with Paint focused. Confirm release, no movement after recovery and explicit M to resume. Hold Esc with Paint focused and confirm release and exit.
 - [ ] Relaunch separately for window close, physical corner fail-safe and safe camera disconnect if available. Confirm no stuck button and that the camera can reopen. Record FPS, lighting, display scaling, comfort and any tracking interruptions.
 
-**Next** — Resolve hardware findings, record results and obtain approval before phase 2. No system-wide typing or final interface work has begun.
+**Phase 1 handoff** — Hardware verification remains open. Phase 2 was approved separately before these checks were completed.
 
+
+## Phase 2 · v0.3 · 2026-12-31
+
+**Status** — Implemented, awaiting manual verification. The existing Python 3.12.10 environment and package pins were reused. No previous app was running at baseline.
+
+**Features** — Five-row QWERTY keyboard with numbers, punctuation, shifted symbols, case controls, caret editing and practice-only Clear. Pinch selects once, editing keys repeat on hold, and dwell shows progress. Size, spacing, reach, sound and flash are adjustable. The same camera session serves Preview, AirMouse, Practice and System.
+
+**Verification** — All 19 baseline tests passed before edits. All 42 passed after implementation, including the 19 original tests. Added coverage for layout boundaries, rendering, editing, modifiers, pinch and dwell, repeat limits, explicit activation, zero mouse output during typing, focus changes, blocked input, tracking loss, pause, exit, paired Windows events and overlay handles. OS actions were mocked. Protobuf import deprecation warnings remain.
+
+**Live practice check** — In the first 10-second run, 289 frames were processed, 228 had usable landmarks and 221 mapped to a key. Pinning failed. After fixing the pointer-sized Windows handle, pinning and unpinning succeeded in a separate five-second check with 143 frames, 92 usable hands and 84 frames over a key. These counts do not measure selection accuracy. No frames or practice text were saved. No real Windows keyboard or mouse actions were sent.
+
+**Decisions** — UI and hit testing share rectangles. The keyboard accepts normalized positions from any pointing source. T selects Practice, S requests target selection and a fresh F8 with a tracked open hand selects the external foreground control. Windows stacking changes avoid activation. Check the target on the safety thread, on each frame and just before delivery. Batch key down and up with SendInput. Local Shift and Caps reset with mode or tracking changes. System text is never copied to the practice field or logged.
+
+**Limits** — Windows may block injection or an app may ignore Unicode. Focus polling cannot distinguish every browser field or prevent a change in the instant before delivery. Physical shortcuts also reach the active app. Enter may submit a form. Acknowledgment does not confirm text insertion. Real delivery, modifier handling in recipient apps, audio, comfort and accuracy need supervision.
+
+| Changed file | Purpose |
+|---|---|
+| airtype.py (new) | Defines the keyboard, selection timers and practice editor. |
+| keyboard_view.py (new) | Draws the keyboard, status, feedback and live thumbnail. |
+| windows_input.py (new) | Checks Windows focus, pins the preview and sends paired key events. |
+| core.py | Adds keyboard settings and holds a typing target steady during a pinch. |
+| control.py | Separates practice, target selection and system output from AirMouse. |
+| main.py | Connects the view and settings to the shared camera loop. |
+| test_airtype.py (new) | Covers keyboard behavior, rendering and Windows safeguards. |
+| README.md | Documents v0.3 setup, activation, controls, accessibility and limitations. |
+| PROJECT_STATUS.md | Preserves prior history and adds Phase 2 evidence and pending checks. |
+
+### AirType manual checklist
+
+- [ ] Launch in Preview. Press T and practice mixed case, digits, punctuation and Space. Check insertion, Backspace, Delete, arrows, Tab, Enter and Clear. Verify no external edits.
+- [ ] Check both hands, dwell progress, duplicate prevention, controlled repeat, keyboard width, key spacing, flash and optional sound.
+- [ ] Open a disposable blank Notepad document. Press T then S in AirAccess. Focus the blank document, keep the hand open over the header, tap F8 and check SYSTEM ON and the title. Type a short test sentence. Confirm focus and correct characters.
+- [ ] Change windows, close the target and hide the hand in separate trials. Check output stops, no automatic restart and no stuck modifiers. Check F9, P and Esc. Repeat with a disposable Word document or a local browser test field if available.
+- [ ] Switch between M and T during a drag. Confirm release, no simultaneous output and a single camera session. Record failures before marking either phase verified.
+
+**Next** — Phase 3 AirHead remains pending approval. No later modules or premium UI were started.

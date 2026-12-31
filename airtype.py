@@ -19,7 +19,7 @@ def keys(gap=0.008):
         y = 0.20 + row * 0.15
         for label in labels:
             width = unit * WIDTHS.get(label, 1)
-            yield label, x, y, x + width - gap, y + 0.15 - gap
+            yield label, x, y, x + width - gap, 0.20 + (row + 1) * 0.15 - gap
             x += width
 
 
@@ -121,4 +121,5 @@ class Keyboard:
                 return key
         else:
             self.repeat_at = None
+
 

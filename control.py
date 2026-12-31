@@ -1,4 +1,4 @@
-"""Control modes and Windows mouse output, independent of the preview."""
+"""Control modes and Windows input, independent of the preview."""
 import ctypes
 import time
 from threading import Lock
@@ -140,8 +140,9 @@ class Controller:
         self.f8_down = f8
         if key_state(27) & 0x8000:
             self.key(27)
-        elif self.mode in ('Mouse', 'System', 'Select target') and (
-                key_state(80) & 0x8000 or key_state(0x78) & 0x8000):
+        elif self.mode in TYPING and key_state(0x78) & 0x8000:
+            self.pause()
+        elif self.mode in ('Mouse', 'System', 'Select target') and key_state(80) & 0x8000:
             self.pause()
         elif self.mode in ('Mouse', 'System') and now - self.last_frame > MAX_GAP:
             self.pause('Tracking lost')
