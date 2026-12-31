@@ -31,7 +31,9 @@ def draw_keyboard(camera, board, mode, pointer, target, now, head=False):
     write(source + ' / ' + mode + '    ' + pointer.gesture, .02, .048, .61, accent)
     write(line[:52], .02, .108, .59)
     modifiers = ('Shift ON   ' if board.shift else '') + ('Caps ON   ' if board.caps else '')
-    method = f'Dwell {board.settings.dwell_seconds:g}s' if head or pointer.dwell else 'Pinch'
+    method = pointer.selection
+    if head:
+        method = 'Blink ' + pointer.eyes.status if pointer.blink else pointer.dwell_label
     write(modifiers + method + '    P/F9 Pause    Esc Quit', .02, .164)
     for key, left, top, right, bottom in keys(board.settings.key_gap):
         x, y = int(left * width), int(top * height)
@@ -56,7 +58,7 @@ def draw_keyboard(camera, board, mode, pointer, target, now, head=False):
         cv2.rectangle(panel, (1, 1), (width-2, height-2), (90, 250, 100), 5)
     hint = 'S Choose target   D Dwell   M Mouse' if mode == 'Practice' else 'F9 Pause'
     if head:
-        hint = 'H Hand   S Choose target   P Pause' if mode == 'Practice' else 'F9 Pause'
+        hint = 'H Hand  S Target  B Blink  D Dwell  A Adaptive' if mode == 'Practice' else 'F9 Pause'
     write(hint + '     T Practice     Esc Quit', .02, .988, .48)
     return panel
 

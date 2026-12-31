@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from math import dist
 
 from airtype import Keyboard, key_at
+from airclick import adaptive_delay
 
 
 @dataclass(frozen=True)
@@ -19,6 +20,12 @@ class Settings:
     head_y: float = 1.0
     dead_zone: float = 1.5
     dwell_radius: float = 0.025
+    cooldown: float = .6
+    adaptive_extra: float = .4
+    eye_close: float = .67
+    blink_min: float = .38
+    blink_max: float = 1.2
+    pause_closed: bool = False
 
 
 def map_axis(value, area=0.70, sensitivity=1.0):
@@ -50,7 +57,19 @@ class Pointer:
     def __init__(self, settings=Settings()):
         self.settings = settings
         self.dwell = False
+        self.adaptive = False
         self.reset()
+
+    @property
+    def selection(self):
+        if self.dwell:
+            return self.dwell_label
+        return 'Pinch'
+
+    @property
+    def dwell_label(self):
+        name = 'Adaptive' if self.adaptive else 'Dwell'
+        return f'{name} {self.settings.dwell_seconds:g}s'
 
     def reset(self):
         self.position = None
@@ -61,6 +80,9 @@ class Pointer:
         self.dragging = False
         self.anchor = None
         self.gesture = 'No hand'
+        self.progress = 0
+        self.cooldown = 0
+        self.confirmed_until = 0
 
     def move(self, target):
         if self.position is None:
@@ -85,6 +107,7 @@ class Pointer:
             self.open_since = None
             if self.dwell and self.anchor is not None and not self.dwell_done:
                 self.anchor = None
+                self.progress = 0
             self.gesture = 'Open hand'
             if self.ready and not self.dwell and min(gaps) <= CLOSE:
                 closed = [i for i, gap in enumerate(gaps) if gap <= CLOSE]
@@ -103,7 +126,7 @@ class Pointer:
             self.ready = True
         self.gesture = 'Move' if self.ready else 'Opening'
         if self.dwell and self.ready and not typing:
-            return self.dwell_click(now)
+            return self.dwell_click(now, self.settings.dwell_radius)
 
     def continue_pinch(self, gaps, y, target, now, typing):
         finger = self.finger
@@ -137,16 +160,25 @@ class Pointer:
                 return direction
 
     def dwell_click(self, now, radius=0.025):
+        if now < self.cooldown:
+            self.gesture = 'Cooldown'
+            return None
         if self.anchor is None or dist(self.position, self.anchor) > radius:
             self.anchor = self.position
             self.started = now
             self.dwell_done = False
+            self.delay = self.settings.dwell_seconds
         if self.dwell_done:
             self.gesture = 'Move to rearm'
             return None
-        remaining = self.settings.dwell_seconds - (now - self.started)
+        if self.adaptive:
+            self.delay = adaptive_delay(self.settings, self.delay, self.anchor, self.position)
+        remaining = self.delay - (now - self.started)
+        self.progress = min(1, (now - self.started) / self.delay)
         self.gesture = f'Dwell {remaining:.1f}s'
         if remaining <= 0:
+            self.cooldown = now + self.settings.cooldown
+            self.progress = 0
             self.dwell_done = True
             self.gesture = 'Dwell click'
             return 'left'

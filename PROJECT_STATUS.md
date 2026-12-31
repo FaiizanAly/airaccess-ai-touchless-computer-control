@@ -1,15 +1,15 @@
 # AirAccess AI project status
 
-**Current version v0.4 · Phase 3 · Awaiting Manual Verification**
+**Current version v0.5 · Phase 4 · Awaiting Manual Verification**
 
 | Phase | Version | Module | Assigned tool | Status | Next phase |
 |---|---|---|---|---|---|
 | 0 | v0.1 | Initial Prototype | Completed prototype | Completed prototype | 1 |
 | 1 | v0.2 | AirMouse | Codex | Implemented, awaiting manual verification | 2 approved |
 | 2 | v0.3 | AirType | Codex | Implemented, awaiting manual verification | 3 approved |
-| 3 | v0.4 | AirHead | Codex | Implemented, awaiting manual verification | 4 after approval |
-| 4 | v0.5 | AirClick | Codex | Pending approval | 5 |
-| 5 | v0.6 | AirVoice | Codex | Pending | 6 |
+| 3 | v0.4 | AirHead | Codex | Implemented, awaiting manual verification | 4 approved |
+| 4 | v0.5 | AirClick | Codex | Implemented, awaiting manual verification | 5 after approval |
+| 5 | v0.6 | AirVoice | Codex | Pending approval | 6 |
 | 6 | v0.7 | AirGesture and Custom ML Training | Codex | Pending | 7 |
 | 7 | v0.8 | Accessibility and Integration | Codex | Pending | 8 |
 | 8 | v0.9 | Performance and Core Testing | Codex | Pending | 9 |
@@ -139,4 +139,43 @@ Use the [launch instructions](README.md#-install-and-launch). Keep a physical ke
 - [ ] Use T to practice repeated letters, Shift, Caps and editing. Check that no simultaneous mouse events occur. Switch with H and retest hand control.
 - [ ] Only with explicit supervised approval, use a disposable blank document for T, S, field focus and F8. Verify typing and check that switching targets stops output.
 
-**Next** — Phase 4 AirClick is pending approval. No blink, speech, custom training or premium interface work was started.
+**Phase 3 handoff** — Phase 4 was approved separately. Full live five-position calibration and real Windows mouse and typing checks remain open.
+
+## Phase 4 · v0.5 · 2026-12-31
+
+**Status** — AirClick implemented, awaiting manual verification. The existing Python 3.12.10 environment was reused. No previous AirAccess process was running. No new dependencies or personal configuration files.
+
+**Implemented** — Eye openness and blink timing from the active Face Mesh, guided session calibration, stable-target selection, a one-use mouse action menu, blink-controlled AirType and optional adaptive dwell. The preview shows individual eye ratios, states, timing, selection mode and calibration prompts. Activation remains explicit. Emergency keyboard controls remain available.
+
+**Decisions** — Six mirrored landmarks per eye supply a size-normalized ratio. Open-eye medians set individual thresholds. Two natural and two deliberate blink durations must separate before the detector can be enabled. A longer blink selects only after both eyes reopen. The pointer stays at its last open-eye position. Movement, changed keys, stale or missing samples and tracking loss cancel candidates. Long closure cancels and can optionally pause. R offers left, right or double without requiring rapid blinking. Right and double reset to left after use. A enables bounded extra dwell time based on drift. No winks or identity recognition.
+
+**Automated evidence** — All 64 baseline tests passed before edits. All 100 tests passed after implementation, including 36 new tests with synthetic landmarks, controlled timing and mocked OS input. Coverage includes invalid measurements, calibration through Preview, overlap rejection, timing boundaries, reopening, cooldown, prolonged closure, target locks, all three mouse actions, adaptive and fixed dwell, keyboard selection, focus loss, mode changes, stops and cleanup. Dependency check passed. Protobuf import deprecation warnings remain.
+
+**Live evidence** — The local preview processed 441 frames in 15.00 seconds with one usable face and valid eye pairs in all 441 frames, averaging 29.4 FPS. Prior AirHead preview runs ranged from about 29.2 to 29.7 FPS. These separate runs are not a controlled performance benchmark. System output stayed off and the mock mouse received zero calls. No camera images or eye records were saved. This check measured landmark availability only.
+
+**Known limitations** — No supervised live blink calibration or intentional blink recognition test has been completed. Natural and deliberate closures can overlap. Glasses, lighting, partial obstruction and head movement can affect the mesh. A stable-looking measurement cannot establish intent. No claim of click accuracy, usability or clinical effectiveness. Physical activation and emergency controls may require a helper. Real cursor movement, mouse clicks, external typing and full live head calibration remain pending from earlier phases.
+
+| Changed file | Purpose |
+|---|---|
+| airclick.py (new) | Measures eyelids, calibrates blink timing and computes bounded dwell delays. |
+| test_airclick.py (new) | Tests simulated eye samples and selection behavior without real input. |
+| core.py | Provides preferences, cooldown and shared dwell progress. |
+| airhead.py | Holds the pointer during blinks and handles the action selector. |
+| airtype.py | Adds optional adaptive timing to the existing keyboard. |
+| control.py | Coordinates setup, selection and protected output, including cancellation. |
+| main.py | Reuses the live mesh, checks eye image quality and draws feedback. |
+| keyboard_view.py | Identifies the active typing method and blink state. |
+| README.md | Explains setup, manual use, settings and limits while preserving earlier releases. |
+| PROJECT_STATUS.md | Records evidence and outstanding verification for each phase. |
+
+### AirClick manual checklist
+
+- [ ] With assistance as needed, open Preview. Press H, N or C to calibrate the head, then E. Follow the eye prompts with comfortable movements. Check that setup cannot move, click or type into Windows.
+- [ ] Press B. Test ordinary blinks first in Preview. Record false detections, missed deliberate blinks and the displayed timings. Check that acceptance occurs only on reopening. If classifications overlap, stop and use dwell.
+- [ ] Press T for local Practice. Test key highlighting, Shift, Caps, punctuation and corrections. Move across a key boundary during a candidate and verify cancellation. Check that no mouse click is sent.
+- [ ] In a supervised blank Paint canvas, try M and check direction, movement and one deliberate left click. Refocus AirAccess and test R with each menu option, followed by M. Confirm right and double return to left.
+- [ ] Compare D and A with stable holds and slight drift. Verify no stationary repetition, cooldown and cancellation on larger movement.
+- [ ] Separately test a second face, loss of face or eye visibility, P, F9, Esc and closing the window. Verify no output after recovery without activation.
+- [ ] Only with approval and supervision, use a disposable Notepad document for T, S, field focus and F8. Verify typing stops on target changes. Record comfort and remaining assistance needs.
+
+**Next** — Phase 5 AirVoice awaits approval. No speech recognition, custom training, final integration or premium UI work was started.

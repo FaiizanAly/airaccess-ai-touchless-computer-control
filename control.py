@@ -4,6 +4,7 @@ import time
 from threading import Lock
 
 from airtype import Keyboard
+from airclick import EyeCalibration, ACTIONS
 from airhead import HeadPointer, Calibration
 from core import MAX_GAP, Pointer
 import windows_input
@@ -49,6 +50,8 @@ class Controller:
             self.held = False
 
     def pause(self, reason='Paused'):
+        if reason != 'Mouse':
+            self.head.action = 'left'
         self.mode = reason
         previous = self.head.previous
         self.pointer.reset()
@@ -58,6 +61,14 @@ class Controller:
         self.target = None
         self.target_title = ''
         self.release()
+
+    def ready_for_input(self):
+        if not self.pointer.ready or self.pointer.open_since is None:
+            return False
+        if self.using_head and self.head.blink:
+            eyes = self.head.eyes
+            return eyes.states == ('open', 'open') and eyes.closed_since is None
+        return True
 
     def key(self, key):
         if key == 27:
@@ -69,12 +80,34 @@ class Controller:
             self.pause('Preview')
             self.pointer = self.hand if self.using_head else self.head
             self.pointer.reset()
-            self.head.dwell = False
+            self.head.dwell = self.head.blink = self.head.adaptive = False
         elif key in (ord('c'), ord('n')) and self.using_head:
             self.pause('Calibrating')
             self.head.profile = None
-            self.head.dwell = False
+            self.head.dwell = self.head.blink = self.head.adaptive = False
             self.head.calibration = Calibration(neutral_only=key == ord('n'))
+        elif key == ord('e') and self.using_head:
+            self.pause('Eye setup')
+            self.head.blink = self.head.dwell = self.head.adaptive = False
+            self.head.eyes.baseline = None
+            self.head.eye_setup = EyeCalibration(self.head.settings)
+        elif key == ord('b') and self.using_head:
+            self.pause('Practice' if self.mode in TYPING else 'Preview')
+            if self.head.profile and self.head.eyes.baseline:
+                self.head.blink = not self.head.blink
+                self.head.dwell = self.head.adaptive = False
+            else:
+                self.pause('Need N and E')
+        elif key == ord('r') and self.using_head and self.head.blink:
+            self.pause('Choose action')
+        elif key in (49, 50, 51) and self.mode == 'Choose action':
+            self.pause('Preview')
+            self.head.action = ACTIONS[key - 49]
+        elif key == ord('a') and (not self.using_head or self.head.profile):
+            self.pause('Practice' if self.mode in TYPING else 'Preview')
+            self.head.blink = False
+            self.pointer.adaptive = not self.pointer.adaptive
+            self.pointer.dwell = True
         elif key == ord('t') and self.using_head and not self.head.profile:
             self.pause('Calibrate first')
         elif key == ord('t'):
@@ -82,16 +115,21 @@ class Controller:
         elif key == ord('s') and self.mode == 'Practice':
             self.pause('Select target')
         elif key == ord('d') and self.using_head:
-            if self.mode not in TYPING and self.head.profile:
-                self.pause('Preview')
-                self.head.dwell = not self.head.dwell
+            if self.head.profile:
+                typing = self.mode in TYPING
+                self.pause('Practice' if typing else 'Preview')
+                self.head.dwell = typing or self.head.adaptive or not self.head.dwell
+                self.head.blink = self.head.adaptive = False
         elif key == ord('d'):
             self.pause('Practice' if self.mode in TYPING else 'Preview')
-            self.pointer.dwell = not self.pointer.dwell
+            self.pointer.dwell = self.pointer.adaptive or not self.pointer.dwell
+            self.pointer.adaptive = False
         elif key == ord('m') and not self.activation_held:
             # Ignore keyboard repeat if tracking is lost while M stays down.
             self.activation_held = True
-            if self.mode != 'Mouse' and self.pointer.ready and self.pointer.open_since is not None:
+            if self.mode in ('Eye setup', 'Choose action', 'Calibrating'):
+                return
+            if self.mode != 'Mouse' and self.ready_for_input():
                 self.size = self.mouse.size()
                 self.pause('Mouse')
 
@@ -119,7 +157,7 @@ class Controller:
         elif self.mode == 'Mouse' and (pointer.ready or pointer.dragging or action):
             self.output(action)
 
-    def update_head(self, pose, now, status='No face'):
+    def update_head(self, pose, now, status='No face', eyes=None):
         if not self.using_head or self.stopped:
             return
         head = self.head
@@ -129,7 +167,7 @@ class Controller:
         if pose and not head.continuous(pose):
             pose, status = None, 'Face changed'
         if pose is None:
-            if self.mode in ('Calibrating', 'Mouse', 'System', 'Select target'):
+            if self.mode in ('Calibrating', 'Eye setup', 'Choose action', 'Mouse', 'System', 'Select target'):
                 self.pause(status)
             else:
                 head.reset()
@@ -140,25 +178,52 @@ class Controller:
             self.pause('Focus changed')
             return
         try:
+            previous = head.position
             head.track(pose, now)
+            if self.mode == 'Eye setup':
+                if head.eye_setup.collect(eyes, now):
+                    head.eyes = head.eye_setup.detector
+                    self.pause('Eyes ready')
+                return
+            if self.mode == 'Choose action':
+                head.eyes.observe(eyes)
+                if head.armed and head.ready:
+                    choice = head.choose_action(now)
+                    if choice:
+                        self.pause('Preview')
+                        head.action = choice
+                else:
+                    head.gesture = 'Move to start'
+                return
+            action = None
+            if head.blink:
+                action = head.blink_action(eyes, now, previous, self.mode in TYPING)
+            else:
+                head.eyes.observe(eyes)
         except ValueError as error:
             self.pause(str(error))
             return
         if self.mode == 'Calibrating' and head.profile:
             self.pause('Preview')
         elif self.mode in ('Practice', 'System'):
-            self.type_key(None, now)
+            self.type_key(action, now)
         elif self.mode == 'Mouse' and head.ready:
-            self.output(head.click(now) if head.dwell else None)
+            if head.dwell:
+                action = head.click(now)
+            self.output(action)
+            if action:
+                head.action = 'left'
+                head.confirmed_until = now + .4
 
     def type_key(self, action, now):
         pointer = self.pointer
         board = self.keyboard
         ready = pointer.ready and pointer.open_since is not None
-        if self.using_head and not self.head.armed:
+        if self.using_head and not self.head.blink and not self.head.armed:
             ready = False
             pointer.gesture = 'Move to start'
-        key = board.select(pointer.position, action, now, self.using_head or pointer.dwell, ready)
+        dwell = not self.head.blink if self.using_head else pointer.dwell
+        key = board.select(pointer.position, action, now, dwell, ready, pointer.adaptive)
         system = self.mode == 'System'
         if not key or (system and key == 'Clear'):
             return
@@ -205,15 +270,15 @@ class Controller:
             self.key(27)
         elif (self.mode in TYPING or self.using_head) and key_state(0x78) & 0x8000:
             self.pause()
-        elif self.mode in ('Mouse', 'System', 'Select target', 'Calibrating') and key_state(80) & 0x8000:
+        elif self.mode in ('Mouse', 'System', 'Select target', 'Calibrating', 'Eye setup', 'Choose action') and key_state(80) & 0x8000:
             self.pause()
-        elif self.mode in ('Mouse', 'System', 'Calibrating') and now - self.last_frame > MAX_GAP:
+        elif self.mode in ('Mouse', 'System', 'Calibrating', 'Eye setup', 'Choose action') and now - self.last_frame > MAX_GAP:
             self.pause('Tracking lost')
         elif self.mode == 'System' and windows_input.focus() != self.target:
             self.pause('Focus changed')
         elif self.mode == 'Select target' and activate:
             target = windows_input.focus()
-            if target and self.pointer.ready and self.pointer.open_since is not None:
+            if target and self.ready_for_input():
                 if now - self.last_frame <= MAX_GAP:
                     self.pause('System')
                     self.target = target

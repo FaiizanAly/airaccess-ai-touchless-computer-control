@@ -4,6 +4,8 @@ from math import atan2, degrees, dist, isfinite
 from statistics import median
 
 from core import Pointer
+from airclick import Blink, ACTIONS
+from airtype import key_at
 
 MARKS = (234, 454, 10, 152, 33, 263, 1)
 STEPS = ('Face forward', 'Turn left', 'Turn right', 'Tilt up', 'Tilt down')
@@ -110,12 +112,26 @@ class Calibration:
 
 class HeadPointer(Pointer):
     def __init__(self, settings):
+        self.eyes = Blink(settings)
+        self.blink = False
+        self.action = 'left'
         self.profile = None
         self.calibration = None
         super().__init__(settings)
 
+    @property
+    def selection(self):
+        if self.blink:
+            return 'Blink'
+        return self.dwell_label if self.dwell else 'Move only'
+
     def reset(self):
         super().reset()
+        self.eyes.reset()
+        self.eye_setup = None
+        self.stable = None
+        self.locked = None
+        self.menu_choice = None
         self.previous = None
         self.calibration = None
         self.gesture = 'Find one face'
@@ -153,7 +169,8 @@ class HeadPointer(Pointer):
         vertical = 'Up' if y < .5 else 'Down' if y > .5 else ''
         self.direction = (horizontal + ' ' + vertical).strip() or 'Neutral'
         self.gesture = self.direction
-        self.move((x, y))
+        self.target = (x, y)
+        self.move(self.target)
         if self.open_since is None:
             self.open_since = now
             self.origin = self.position
@@ -170,11 +187,51 @@ class HeadPointer(Pointer):
             self.gesture = 'Cooldown'
             return None
         action = self.dwell_click(now, self.settings.dwell_radius)
-        self.progress = min(1, (now - self.started) / self.settings.dwell_seconds)
         if action:
-            self.cooldown = now + .6
             self.origin = self.position
             self.armed = False
             self.anchor = None
             self.progress = 0
         return action
+
+    def choose_action(self, now):
+        x = self.position[0]
+        choice = ACTIONS[min(2, int(x * 3))]
+        if choice != self.menu_choice:
+            self.menu_choice = choice
+            self.menu_start = now
+        self.progress = min(1, (now - self.menu_start) / self.settings.dwell_seconds)
+        return choice if self.progress >= 1 else None
+
+    def blink_action(self, values, now, previous, typing):
+        event = self.eyes.update(values, now)
+        if event == 'unreliable':
+            raise ValueError('Eyes unreliable')
+        if event == 'prolonged' and self.settings.pause_closed:
+            raise ValueError('Closed - paused')
+
+        # Freeze the last open-eye point through closure and reopening.
+        if self.eyes.closed_since is not None or self.eyes.uncertain is not None:
+            if self.locked is None and previous is not None:
+                self.locked = previous
+                self.accept = self.stable is not None and now - self.stable_since >= .18
+        if self.locked is not None:
+            if dist(self.target, self.locked) > .065:
+                self.accept = False
+            if typing:
+                gap = self.settings.key_gap
+                locked_key = key_at(self.locked, gap)
+                if key_at(self.position, gap) != locked_key or key_at(self.target, gap) != locked_key:
+                    self.accept = False
+            self.position = self.locked
+            if self.eyes.closed_since is not None or self.eyes.uncertain is not None:
+                return None
+            self.locked = self.stable = None
+            if event == 'intentional':
+                if self.accept and self.ready:
+                    return 'left' if typing else self.action
+                self.eyes.status = 'Moved - cancelled'
+        if self.stable is None or dist(self.position, self.stable) > .025:
+            self.stable = self.position
+            self.stable_since = now
+        return None

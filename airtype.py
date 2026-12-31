@@ -1,5 +1,9 @@
 """Keyboard geometry, editing and selection without camera or Windows dependencies."""
 
+from math import dist
+
+from airclick import adaptive_delay
+
 ROWS = [
     ["Tab", *"1234567890-="],
     list("QWERTYUIOP[]"),
@@ -46,6 +50,7 @@ class Keyboard:
         self.started = None
         self.progress = 0
         self.last_dwell = None
+        self.cooldown = 0
         self.repeat_at = None
         self.flash_until = 0
 
@@ -88,7 +93,7 @@ class Keyboard:
         self.text = before + after
         self.cursor = len(before)
 
-    def select(self, point, action, now, dwell=False, ready=True):
+    def select(self, point, action, now, dwell=False, ready=True, adaptive=False):
         """Accept a normalized point and a tap or hold from any input source."""
         key = key_at(point, self.settings.key_gap)
         if key != self.selected:
@@ -100,14 +105,19 @@ class Keyboard:
         if not key:
             return None
         if dwell:
-            if not ready:
+            if not ready or now < self.cooldown:
                 self.started = None
                 self.progress = 0
             elif key != self.last_dwell:
-                if self.started is None:
+                if self.started is None or (adaptive and dist(point, self.anchor) > self.settings.dwell_radius):
                     self.started = now
-                self.progress = min(1, (now - self.started) / self.settings.dwell_seconds)
+                    self.anchor = point
+                    self.delay = self.settings.dwell_seconds
+                if adaptive:
+                    self.delay = adaptive_delay(self.settings, self.delay, self.anchor, point)
+                self.progress = min(1, (now - self.started) / self.delay)
                 if self.progress >= 1:
+                    self.cooldown = now + self.settings.cooldown
                     self.last_dwell = key
                     return key
         elif action == 'left':

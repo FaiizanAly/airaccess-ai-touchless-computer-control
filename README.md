@@ -3,14 +3,20 @@
 **Use a webcam to point, click and type on Windows with hand or head movement.**
 
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Version](https://img.shields.io/badge/version-v0.4-185ABD)
+![Version](https://img.shields.io/badge/version-v0.5-185ABD)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078D4)
 ![Offline](https://img.shields.io/badge/processing-offline-087F5B)
 ![Status](https://img.shields.io/badge/status-awaiting%20hardware%20tests-B45309)
 
-Using a physical mouse can be difficult for people with limited grip or fine motor control. AirAccess AI uses a webcam to follow a fingertip or a gentle turn of the head. People who find pinching difficult can try holding still to click.
+Using a physical mouse can be difficult for people with limited grip or fine motor control. AirAccess AI uses a webcam to follow a fingertip or a gentle turn of the head. People who find pinching difficult can try holding still or using a calibrated blink to select.
 
 AirAccess AI is an experimental assistive input option for people who can comfortably move one hand or their head in view of a camera. It has not been clinically validated. **Windows typing, mouse actions and gesture comfort still need live testing.** Keep a keyboard and a conventional pointing device within reach.
+
+## ✨ What's New in v0.5
+
+**AirClick** adds deliberate blink selection to AirHead and AirType. A menu lets you choose a right-click or double-click without learning extra blink patterns. Optional adaptive dwell gives you more time when the pointer drifts. Fixed dwell remains available.
+
+The webcam preview measured both eyes in a live check. Simulated tests cover the selection rules. **Personalized blink recognition, real Windows clicks and external typing still need supervised testing.** Natural and deliberate blinks can overlap. Use Practice first and keep a physical stop control within reach.
 
 ## ✨ What's New in v0.4
 
@@ -59,6 +65,36 @@ If the launcher misses an existing per-user Python 3.12 installation, use this f
 .\.venv\Scripts\python.exe main.py
 ```
 
+## 👁️ AirClick
+
+### Set up your eyes in Preview
+
+1. Sit comfortably in even light with both eyes visible. Focus AirAccess. Press **H** for head tracking, then **N** to set neutral or **C** for [full head calibration](#calibrate-in-preview).
+2. Press **E**. Mouse and keyboard output stop. Look naturally toward the screen while the app takes 24 open-eye samples. EAR is a measure of eyelid opening for each eye.
+3. At the next prompt, blink naturally twice. When prompted again, make two comfortable, slightly longer blinks with a rest between them. Do not squeeze or force a long hold. **P** cancels. If the readings overlap, tracking drops or setup times out after 60 seconds, retry E or choose dwell.
+4. When **Eyes ready** appears, press **B**. Check for **Blink** and the minimum time displayed beside it. Stay in Preview and check ordinary blinking first. If ordinary blinks register as intentional, keep system input off and recalibrate or use dwell.
+
+E starts a fresh eye calibration. It clears the old eye profile. Closing the app clears both head and eye calibration. No images, eye measurements or landmark recordings are written to disk.
+
+### Select an action
+
+Keep your head steady over the target before blinking. The pointer freezes during a candidate blink. Both eyes must reopen before an action can fire. A changed target, unreliable tracking or an overlong closure cancels the attempt.
+
+| Goal | Controls |
+|---|---|
+| Test blink selection safely | With Blink selected, press **T**. Aim at a key, settle, then blink deliberately and reopen. A green border confirms a key action. Try Shift, Caps, editing and numbers. |
+| Left-click | In head Preview with Blink selected, open both eyes, hold steady, then tap **M**. Check **MOUSE ON**. Aim, settle and complete one deliberate blink. |
+| Right-click or double-click | Refocus AirAccess and press **R** in blink mode. Output stops. Move the head pointer and hold over the desired third of the screen, or press **1** left, **2** right or **3** double. Check the selected action in Preview. Press **M** to activate. One accepted blink performs it, then the action returns to left-click. |
+| Blink type in an app | With supervision, use a disposable blank Notepad document. From blink Practice press **S**, focus the text field and tap **F8** with eyes open. Confirm **SYSTEM ON** and the title. Blink selects a key only. It cannot click the mouse during typing. |
+| Switch selection | **B** toggles blink selection after calibration. Turning it off returns to movement only for the head pointer or fixed dwell for head typing. **D** selects fixed dwell from blink or adaptive mode. **A** toggles adaptive and fixed dwell. Changing method stops Windows output. Reactivate explicitly. |
+| Pause and quit | Hold **P** or **F9** during head control, or hold **Esc** to exit. If tracking fails, check Preview before activating again. Physical controls or a helper are still needed for setup and reliable emergency stopping. |
+
+The optional **--pause-closed** setting pauses blink mode on prolonged closure. Without it, an overlong closure cancels that blink. This experimental option is not a substitute for the keyboard stop controls. No wink gestures are used.
+
+### Adaptive dwell
+
+Press **A** in hand or head mode to enable adaptive dwell. Hold over a target while the progress indicator fills. With default settings a steady hold takes 1.2 seconds. Drift can add up to 0.4 seconds. Moving beyond the tolerance restarts the hold. Move away after a click to select again. In AirType, visit a different key before repeating a dwell selection. Press **A** again for fixed dwell. A longer delay cannot guarantee that an unwanted selection will be avoided.
+
 ## 🧭 AirHead
 
 Start with one face in view, even lighting and a comfortable posture. Keep the whole face visible. Use a keyboard or ask a helper to handle the shortcuts. The app always starts in hand Preview.
@@ -76,8 +112,8 @@ Calibration stays in memory for this session. Recalibrate if you move the camera
 |---|---|
 | Move the Windows pointer | After calibration, face forward briefly and tap **M**. Check **MOUSE ON**. Turn left or right and nod slightly up or down. |
 | Left click | Outside typing, **D** switches dwell on or off and returns to Preview. Wait briefly and press **M** again. Move away from the starting point, then hold steady as the green ring fills. |
-| Click again | Move away from the last click and settle over a target. A 0.6-second cooldown follows each click. |
-| Practice typing | Press **T**. Move from your starting position onto a key and let its bar fill. Head typing always uses dwell. Visit another key before repeating a letter. |
+| Click again | Move away from the last click and settle over a target. A default 0.6-second cooldown follows each click. |
+| Practice typing | Press **T**. Move from your starting position onto a key and let its bar fill. Head typing uses dwell by default. Choose B after eye calibration for blink selection. Visit another key before repeating a letter. |
 | Type in a selected app | In Practice press **S**, focus the disposable text field, keep your face visible and tap **F8**. Check **SYSTEM ON** and the target title. Move onto the intended key. No mouse clicks are sent during typing. |
 | Pause or exit | Hold **P** or **F9** to pause active output. Hold **Esc** to exit. A helper can operate these keys while you use the pointer. |
 | Return to hand tracking | **H** switches input sources, stops active output and returns to Preview. Press **T** for hand typing or open your hand and press **M** for AirMouse. |
@@ -154,9 +190,15 @@ Open fully between gestures for at least 0.12 seconds. Touch only one fingertip 
 | --head-x | 1.0 | Horizontal head sensitivity from 0.25 to 3. Higher needs less movement. |
 | --head-y | 1.0 | Vertical head sensitivity from 0.25 to 3. |
 | --dead-zone | 1.5 | Ignore small movements around neutral, from 0 to 8 estimated degrees. |
-| --dwell-radius | 0.025 | Head click tolerance from 0.005 to 0.08 in normalized screen coordinates. Larger tolerates more motion. |
+| --dwell-radius | 0.025 | Pointer and adaptive keyboard dwell tolerance from 0.005 to 0.08 in normalized screen coordinates. Larger tolerates more motion. |
 | --smoothing | 0.35 | From 0.05 to 1. Lower filters more motion and adds lag. |
 | --dwell-seconds | 1.2 | From 0.5 to 10 seconds. |
+| --eye-close | 0.67 | Closed threshold as a fraction of your usual opening, from 0.45 to 0.8. Higher values accept less closure. |
+| --blink-min | 0.38 | Minimum deliberate duration in seconds, from 0.25 to 0.9. Calibration may raise it. |
+| --blink-max | 1.2 | Cancel at or above this many seconds. At least 0.2 above the minimum and at most 2. |
+| --cooldown | 0.6 | Delay after blink or dwell selection in seconds, from 0.2 to 3. |
+| --adaptive-extra | 0.4 | Maximum additional dwell time in seconds, from 0 to 2. Press A to enable. |
+| --pause-closed | Off | Add this flag to pause on prolonged closure in blink mode. |
 | --keyboard-width | 900 | Keyboard width in pixels, from 720 to 1600. Choose a size that fits your screen. |
 | --key-gap | 0.008 | Fractional gap from 0 to 0.025. Smaller gaps give larger targets. |
 | --sound | Off | Add this flag for a Windows feedback sound. |
@@ -174,13 +216,21 @@ To use less head movement and allow more time to select, try the following setti
 .\.venv\Scripts\python.exe main.py --head-x 1.2 --head-y 1.3 --dead-zone 1.5 --dwell-radius 0.03 --dwell-seconds 1.6
 ```
 
+For a longer blink minimum and a smaller adaptive extension, use the following launch settings. Complete E again before using B.
+
+```powershell
+.\.venv\Scripts\python.exe main.py --blink-min 0.45 --blink-max 1.3 --cooldown 0.8 --adaptive-extra 0.25
+```
+
 ## Known limitations
+
+Glare, glasses, partial obstruction, low light and head angle can distort eyelid estimates. The app cannot reliably infer intent from timing alone. If the preview misses blinks or accepts ordinary ones, use fixed dwell instead. The full five-position head calibration is still pending a successful live run.
 
 A single hand or a single face, the default camera and the primary screen only. The outer five screen pixels are reserved for safety. Poor lighting, overlapping fingers, a small or sideways palm, and slow frames can interrupt tracking. Ring and little finger pinches may be difficult for some users. Dwell may select an unintended target if you rest over it. Global P and Esc are polled while held and can also reach the focused app. Head angles are approximate. Occlusion, lighting, rapid turns or a second person can interrupt tracking. The app cannot identify people or guarantee detection of every face change. Gesture accuracy, comfort and end-to-end input latency remain unmeasured.
 
 ## Roadmap
 
-The [phase tracker](PROJECT_STATUS.md) records test evidence and pending checks. AirMouse, AirType and AirHead await manual verification. AirClick is next, pending approval. AirVoice and custom gestures are planned later. Accessibility, integration and performance testing precede the Liquid Glass interface and Windows release.
+The [phase tracker](PROJECT_STATUS.md) records test evidence and pending checks. AirMouse, AirType, AirHead and AirClick await manual verification. AirVoice is next, pending approval. Custom gestures are planned later. Accessibility, integration and performance testing precede the Liquid Glass interface and Windows release.
 
 **Author** · [Faizan Ali](https://github.com/FaiizanAly) · MCA major project  
 *An AI-Powered Assistive Computer Control System for People with Motor Disabilities*
@@ -197,6 +247,8 @@ Use the installation steps above with Python 3.12. The flat project layout keeps
 | main.py | OpenCV camera and preview, MediaPipe Hands or Face Mesh, command-line settings and resource cleanup |
 | core.py | Settings, landmark measurements, pointer filtering, gesture timing and typing hold detection |
 | control.py | Mode changes, primary-screen mapping, PyAutoGUI output and Windows safety polling |
+| airclick.py | Eye Aspect Ratio, calibration, blink timing and adaptive dwell calculation |
+| test_airclick.py | Synthetic eye data, selection, cancellation and protected output tests |
 | airhead.py | Face checks, estimated angles, calibration, pointer mapping and head dwell |
 | test_airhead.py | Simulated poses, calibration, mode changes, typing, safety and cleanup |
 | airtype.py | Normalized key rectangles, hit testing, editing, modifiers, dwell and repeat rules |
@@ -221,6 +273,16 @@ The camera is mirrored once. Switching sources closes the inactive detector and 
 Calibration uses medians of 12 samples per pose. It retries unstable samples and rejects reversed or too-small ranges. Quick setup uses estimated spans of 12 degrees horizontally and 10 vertically on either side of neutral. Full setup uses separate limits in each direction. Absolute mapping places neutral at screen center, removes the dead zone, scales by the available range and clamps the result. This avoids accumulating motion while resting. The existing pointer filter and screen inset apply.
 
 Cursor dwell starts only after movement away from the activation point and resets outside its radius. After a click, the user must move again. AirType uses its existing per-key dwell timer instead. Calibration and practice never send system input.
+
+### AirClick architecture
+
+AirClick reuses the mirrored Face Mesh result. For each eye, EAR equals the sum of two vertical eyelid distances divided by twice the distance between eye corners. All distances are measured in pixels. Small, malformed, dark or low-contrast regions are rejected. A missing measurement never counts as a closed eye.
+
+Calibration uses separate open-eye medians. The reopening threshold is 0.14 of baseline above the closing threshold. Two natural and two deliberate samples must have a gap of at least 0.1 seconds. The calibrated minimum uses the midpoint between duration medians, bounded by the configured floor and the observed separation.
+
+A blink needs an open period, a stable pointer, at least three closed frames and 0.09 seconds of confirmed reopening. A sampling gap over 0.18 seconds cancels blink tracking. Excessive movement or a changed candidate key invalidates the action. AirType passes an accepted blink to its existing selection path. The mouse action menu uses dwell while system output is disabled.
+
+Adaptive dwell adds a fraction of the configured extra time based on the largest drift from the current anchor relative to the radius. The delay cannot decrease during that hold. A new hold starts at the configured base duration.
 
 ### AirType architecture
 
