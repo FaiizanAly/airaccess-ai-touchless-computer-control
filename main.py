@@ -1,116 +1,141 @@
-import ctypes
-import pyautogui as mouse
+"""AirAccess AI v0.3 development preview."""
+import argparse
+from copy import copy
+import threading
 import time
-from math import hypot
 
 import cv2
 import mediapipe as mp
+import pyautogui as mouse
 
-from core import Pointer, keys, type_at
+from control import Controller, TYPING
+from keyboard_view import draw_keyboard
+from windows_input import pin_preview
+from core import Settings, measure_hand
+
+WINDOW = 'AirAccess AI'
+
+
+def options():
+    parser = argparse.ArgumentParser(description='AirAccess preview')
+    parser.add_argument('--area', type=float, default=Settings.area)
+    parser.add_argument('--sensitivity', type=float, default=Settings.sensitivity)
+    parser.add_argument('--smoothing', type=float, default=Settings.smoothing)
+    parser.add_argument('--dwell-seconds', type=float, default=Settings.dwell_seconds)
+    parser.add_argument('--keyboard-width', type=int, default=Settings.keyboard_width)
+    parser.add_argument('--key-gap', type=float, default=Settings.key_gap)
+    parser.add_argument('--sound', action='store_true')
+    parser.add_argument('--no-flash', dest='flash', action='store_false')
+    settings = Settings(**vars(parser.parse_args()))
+    if not 0.2 <= settings.area <= 1 or not settings.area <= settings.sensitivity <= 3:
+        parser.error('area must be 0.2 to 1 and sensitivity must be between area and 3')
+    if not 0.05 <= settings.smoothing <= 1 or not 0.5 <= settings.dwell_seconds <= 10:
+        parser.error('smoothing must be 0.05 to 1 and dwell time must be 0.5 to 10')
+    if not 720 <= settings.keyboard_width <= 1600 or not 0 <= settings.key_gap <= .025:
+        parser.error('keyboard width must be 720 to 1600 and key gap 0 to 0.025')
+    return settings
 
 
 def read_hand(frame, hands):
     result = hands.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
     if not result.multi_hand_landmarks:
-        return None
-    points = result.multi_hand_landmarks[0].landmark
+        return None, None
+    landmarks = result.multi_hand_landmarks[0]
     height, width = frame.shape[:2]
-
-    def distance(a, b):
-        return hypot((a.x - b.x) * width, (a.y - b.y) * height)
-
-    # Compare the finger gap to palm width to handle changes in camera distance.
-    palm = distance(points[5], points[17])
-    if palm < 20:
-        return None
-    index = points[8]
-    return index.x, index.y, distance(index, points[4]) / palm
+    return measure_hand(landmarks.landmark, width, height), landmarks
 
 
-def draw(frame, mode, pointer, text, clicked):
+def draw(frame, landmarks, mode, pointer, board, target, fps, now):
     height, width = frame.shape[:2]
-    status = 'Dwell' if pointer.dwell_seconds else 'Pinch'
-    if pointer.position is None:
-        status += ' | No hand'
+    if landmarks:
+        mp.solutions.drawing_utils.draw_landmarks(
+            frame, landmarks, mp.solutions.hands.HAND_CONNECTIONS)
+    area = pointer.settings.area / pointer.settings.sensitivity
+    dx, dy = round(width * (1 - area) / 2), round(height * (1 - area) / 2)
+    cv2.rectangle(frame, (dx, dy), (width - dx, height - dy), (160, 180, 180))
+    if mode in TYPING:
+        return draw_keyboard(frame, board, mode, pointer, target, now)
+    active = mode == 'Mouse'
+    status = 'MOUSE ON' if active else mode + ' | Mouse off'
+    dwell = f'Dwell {pointer.settings.dwell_seconds:g}s' if pointer.dwell else 'Dwell off'
+    color = (80, 220, 255) if active else (255, 255, 255)
     cv2.rectangle(frame, (0, 0), (width, 63), (34, 29, 25), -1)
-    cv2.putText(frame, mode + ' | ' + status, (14, 25), 0, .6, (255, 255, 255), 1)
-    cv2.putText(frame, 'T Type   D Dwell   M Mouse   P Preview   Esc Quit',
-                (14, 50), 0, .48, (230, 220, 210), 1)
-    if mode == 'AirType':
-        cv2.rectangle(frame, (0, 65), (width, 112), (245, 245, 245), -1)
-        cv2.putText(frame, text.replace('\n', ' / ')[-36:] + '|',
-                    (15, 96), 0, .65, (40, 30, 20), 2)
-        for key, left, top, right, bottom in keys():
-            x, y = int(left * width), int(top * height)
-            cv2.rectangle(frame, (x, y), (int(right * width), int(bottom * height)),
-                          (55, 44, 36), -1)
-            cv2.putText(frame, key, (x + 9, y + 35), 0, .65, (255, 255, 255), 1)
+    cv2.putText(frame, f'{status} | {pointer.gesture} | {dwell} | {fps:.0f} FPS',
+                (10, 24), 0, .53, color, 1, cv2.LINE_AA)
+    cv2.putText(frame, 'M Activate (open hand)   P Pause   Esc Quit   D Dwell   T Practice',
+                (10, 49), 0, .49, (230, 220, 210), 1, cv2.LINE_AA)
+    clicked = 'click' in pointer.gesture
     if pointer.position:
         x, y = pointer.position
         color = (0, 255, 120) if clicked else (255, 225, 40)
         cv2.circle(frame, (int(x * width), int(y * height)), 15 if clicked else 9, color, -1)
+    return frame
 
-
-def run():
+def run(settings):
+    mouse.PAUSE = 0
+    controller = Controller(mouse, settings)
+    done = threading.Event()
+    watcher = threading.Thread(target=controller.watch, args=(done,), daemon=True)
     camera = cv2.VideoCapture(0)
-    camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-    mode = 'Preview'
-    pointer = Pointer()
-    text = ''
-    window = 'AirAccess AI'
     try:
         if not camera.isOpened():
-            raise SystemExit('Webcam unavailable. Check Windows camera permissions.')
+            raise SystemExit('Webcam unavailable. Check Windows Camera access and '
+                             'desktop app permissions, then close other camera apps.')
+        camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+        camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
         with mp.solutions.hands.Hands(max_num_hands=1, model_complexity=0) as hands:
-            while True:
+            watcher.start()
+            previous = time.monotonic()
+            fps = 0
+            pinned = False
+            while not controller.stopped:
                 ok, frame = camera.read()
-                if not ok:
-                    raise SystemExit('Camera disconnected. Mouse control stopped.')
-                frame = cv2.resize(cv2.flip(frame, 1), (640, 480))
-                hand = read_hand(frame, hands)
-                clicked = False
-                if hand is None:
-                    pointer.reset()
-                    if mode == 'Mouse':
-                        mode = 'Preview'
-                else:
-                    point, clicked = pointer.update(*hand, time.monotonic())
-                    if mode == 'AirType' and clicked:
-                        text = type_at(text, point)
-                    if mode == 'Mouse':
-                        if ctypes.windll.user32.GetAsyncKeyState(27) & 0x8000:
-                            break
-                        if ctypes.windll.user32.GetAsyncKeyState(80) & 0x8000:
-                            mode = 'Preview'
-                            pointer.reset()
-                            continue
-                        x, y = point
-                        mouse.moveTo(5 + round(x * (width - 11)), 5 + round(y * (height - 11)))
-                        if clicked:
-                            mouse.click()
-
-                draw(frame, mode, pointer, text, clicked)
-                cv2.imshow(window, frame)
+                if not ok or frame is None:
+                    raise SystemExit('Camera disconnected. All input stopped.')
+                frame = cv2.flip(frame, 1)
+                hand, landmarks = read_hand(frame, hands)
+                now = time.monotonic()
+                if now > previous:
+                    fps = 0.9 * fps + 0.1 / (now - previous)
+                previous = now
+                if frame.shape[:2] != (480, 640):
+                    frame = cv2.resize(frame, (640, 480))
+                with controller.lock:
+                    if controller.stopped:
+                        break
+                    controller.update(hand, now)
+                    mode = controller.mode
+                    pointer = copy(controller.pointer)
+                    board = copy(controller.keyboard)
+                    target = controller.target_title
+                frame = draw(frame, landmarks, mode, pointer, board, target, fps, now)
+                should_pin = mode in ('Select target', 'System')
+                if pinned != should_pin:
+                    if pin_preview(WINDOW, should_pin):
+                        pinned = should_pin
+                    elif should_pin:
+                        with controller.lock:
+                            controller.pause('Overlay unavailable')
+                        continue
+                cv2.imshow(WINDOW, frame)
                 key = cv2.waitKey(1) & 255
-                if key == 27 or cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1:
+                if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                     break
-                if key in (ord('p'), ord('t'), ord('d'), ord('m')):
-                    pointer.reset()
-                    if key == ord('d'):
-                        pointer = Pointer(dwell_seconds=None if pointer.dwell_seconds else 1.2)
-                        if mode == 'Mouse':
-                            mode = 'Preview'
-                    elif key == ord('m') and hand is not None:
-                        mouse.PAUSE = 0.01
-                        width, height = mouse.size()
-                        mode = 'Mouse'
-                    else:
-                        mode = 'AirType' if key == ord('t') else 'Preview'
+                with controller.lock:
+                    controller.key(key)
+    except mouse.FailSafeException:
+        print('Corner fail-safe triggered. Mouse control stopped.')
+    except (cv2.error, RuntimeError) as error:
+        raise SystemExit(f'Tracking stopped. {error}') from error
     finally:
+        done.set()
+        with controller.lock:
+            controller.pause()
+        if watcher.is_alive():
+            watcher.join()
         camera.release()
         cv2.destroyAllWindows()
 
 
 if __name__ == '__main__':
-    run()
+    run(options())
